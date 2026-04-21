@@ -1,3 +1,3 @@
 # Compiled files
 *.o
-server
+http_c_server
