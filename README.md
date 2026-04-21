@@ -65,7 +65,7 @@ num_workers=4
 clients_per_worker=64
 ```
 
-## Concurrency Model 🧵
+## Concurrency Model
 
 This server uses a fixed-size thread pool with round-robin connection dispatching.
 
