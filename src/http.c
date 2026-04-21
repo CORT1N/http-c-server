@@ -27,8 +27,7 @@ const char *get_mime_type(const char *path)
 
 void send_404(int client_fd)
 {
-    const char *body =
-        "<html><body><h1>404 Not Found</h1></body></html>";
+    const char *body = "<html><body><h1>404 Not Found</h1></body></html>";
 
     char header[256];
     int header_len = snprintf(header, sizeof(header),
@@ -43,15 +42,15 @@ void send_404(int client_fd)
     send(client_fd, body, strlen(body), 0);
 }
 
-void serve_file(int client_fd, const char *url_path)
+void serve_file(int client_fd, const char *url_path, const server_config_t *cfg)
 {
     char path[PATH_MAX];
     char buffer[BUFFER_SIZE];
 
     if (strcmp(url_path, "/") == 0)
-        snprintf(path, sizeof(path), "%s/index.html", WWW_ROOT);
+        snprintf(path, sizeof(path), "%s/index.html", cfg->www_root);
     else
-        snprintf(path, sizeof(path), "%s%s", WWW_ROOT, url_path);
+        snprintf(path, sizeof(path), "%s%s", cfg->www_root, url_path);
 
     int file_fd = open(path, O_RDONLY);
     if (file_fd < 0)
@@ -83,14 +82,12 @@ void serve_file(int client_fd, const char *url_path)
 
     ssize_t n;
     while ((n = read(file_fd, buffer, sizeof(buffer))) > 0)
-    {
         send(client_fd, buffer, n, 0);
-    }
 
     close(file_fd);
 }
 
-void handle_http_request(int client_fd)
+void handle_http_request(int client_fd, const server_config_t *cfg)
 {
     char buffer[BUFFER_SIZE];
     char method[16];
@@ -114,5 +111,5 @@ void handle_http_request(int client_fd)
         return;
     }
 
-    serve_file(client_fd, url_path);
+    serve_file(client_fd, url_path, cfg);
 }

@@ -4,7 +4,7 @@ LDFLAGS = -pthread
 
 TARGET = http_c_server
 
-SRC = main.c src/http.c src/worker.c
+SRC = main.c src/config.c src/http.c src/worker.c
 OBJ = $(SRC:.c=.o)
 
 all: $(TARGET)
@@ -14,6 +14,9 @@ $(TARGET): $(OBJ)
 
 main.o: main.c include/config.h include/worker.h
 	$(CC) $(CFLAGS) -c main.c -o main.o
+
+src/config.o: src/config.c include/config.h
+	$(CC) $(CFLAGS) -c src/config.c -o src/config.o
 
 src/http.o: src/http.c include/config.h include/http.h
 	$(CC) $(CFLAGS) -c src/http.c -o src/http.o

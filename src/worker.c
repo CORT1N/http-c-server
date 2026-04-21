@@ -43,7 +43,7 @@ void *worker_loop(void *arg)
             ssize_t r = read(pipe_read, &new_fd, sizeof(new_fd));
             if (r == sizeof(new_fd))
             {
-                if (w->num_clients < CLIENTS_PER_WORKER)
+                if (w->num_clients < w->max_clients)
                 {
                     w->clients[w->num_clients++] = new_fd;
                     printf("[Worker %d] New client fd=%d (total: %d)\n",
@@ -63,7 +63,7 @@ void *worker_loop(void *arg)
             if (!FD_ISSET(w->clients[i], &readfds))
                 continue;
 
-            handle_http_request(w->clients[i]);
+            handle_http_request(w->clients[i], w->cfg);
 
             close(w->clients[i]);
             w->clients[i] = w->clients[w->num_clients - 1];
