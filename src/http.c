@@ -1,6 +1,7 @@
 #include <arpa/inet.h>
 #include <fcntl.h>
 #include <limits.h>
+#include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
 #include <sys/stat.h>
@@ -44,15 +45,44 @@ void send_404(int client_fd)
 
 void serve_file(int client_fd, const char *url_path, const server_config_t *cfg)
 {
-    char path[PATH_MAX];
+    char joined_path[PATH_MAX];
+    char root_real[PATH_MAX];
+    char file_real[PATH_MAX];
     char buffer[BUFFER_SIZE];
 
-    if (strcmp(url_path, "/") == 0)
-        snprintf(path, sizeof(path), "%s/index.html", cfg->www_root);
-    else
-        snprintf(path, sizeof(path), "%s%s", cfg->www_root, url_path);
+    if (!url_path || !cfg || !cfg->www_root)
+    {
+        send_404(client_fd);
+        return;
+    }
 
-    int file_fd = open(path, O_RDONLY);
+    if (realpath(cfg->www_root, root_real) == NULL)
+    {
+        send_404(client_fd);
+        return;
+    }
+
+    if (strcmp(url_path, "/") == 0)
+        snprintf(joined_path, sizeof(joined_path), "%s/index.html", cfg->www_root);
+    else
+        snprintf(joined_path, sizeof(joined_path), "%s%s", cfg->www_root, url_path);
+
+    if (realpath(joined_path, file_real) == NULL)
+    {
+        send_404(client_fd);
+        return;
+    }
+
+    size_t root_len = strlen(root_real);
+
+    if (strncmp(file_real, root_real, root_len) != 0 ||
+        (file_real[root_len] != '\0' && file_real[root_len] != '/'))
+    {
+        send_404(client_fd);
+        return;
+    }
+
+    int file_fd = open(file_real, O_RDONLY);
     if (file_fd < 0)
     {
         send_404(client_fd);
@@ -67,7 +97,14 @@ void serve_file(int client_fd, const char *url_path, const server_config_t *cfg)
         return;
     }
 
-    const char *mime_type = get_mime_type(path);
+    if (!S_ISREG(st.st_mode))
+    {
+        close(file_fd);
+        send_404(client_fd);
+        return;
+    }
+
+    const char *mime_type = get_mime_type(file_real);
 
     char header[512];
     int header_len = snprintf(header, sizeof(header),
